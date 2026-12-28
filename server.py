@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from flask import Flask,render_template,request,redirect,flash,url_for
 
 
@@ -35,11 +36,21 @@ def showSummary():
     return render_template('welcome.html',club=club,competitions=competitions)
 
 
+def competition_is_upcoming(competition):
+    return datetime.fromisoformat(competition['date']) > datetime.now()
+
+
+app.jinja_env.globals['competition_is_upcoming'] = competition_is_upcoming
+
+
 @app.route('/book/<competition>/<club>')
 def book(competition,club):
     foundClub = find_by_name(clubs, club)
     foundCompetition = find_by_name(competitions, competition)
     if foundClub and foundCompetition:
+        if not competition_is_upcoming(foundCompetition):
+            flash('This competition has already taken place.')
+            return render_template('welcome.html', club=foundClub, competitions=competitions)
         return render_template('booking.html',club=foundClub,competition=foundCompetition)
     else:
         flash("Something went wrong-please try again")
@@ -57,6 +68,10 @@ def purchasePlaces():
     if competition is None or club is None:
         flash('Please select a valid club and competition.')
         return redirect(url_for('index'))
+
+    if not competition_is_upcoming(competition):
+        flash('This competition has already taken place.')
+        return render_template('welcome.html', club=club, competitions=competitions)
 
     try:
         places_required = int(request.form.get('places', ''))
