@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspace/scratch/97b0ad3dc30e/Gudlft
+plugins: cov-7.1.0
+collected 33 items
+
+tests/integration/test_routes.py ...........                             [ 33%]
+tests/unit/test_rules.py ......................                          [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name        Stmts   Miss  Cover   Missing
+-----------------------------------------
+server.py      95      0   100%
+-----------------------------------------
+TOTAL          95      0   100%
+Coverage HTML written to dir /tmp/gud-htmlcov
+======================= 33 passed, 172 warnings in 0.16s =======================
