@@ -92,6 +92,7 @@ def purchasePlaces():
         return render_template('welcome.html', club=club, competitions=competitions)
 
     competition['numberOfPlaces'] = available - places_required
+    club['points'] = int(club['points']) - places_required
     flash(f'Booking complete: {places_required} place(s) reserved.')
     return render_template('welcome.html', club=club, competitions=competitions)
 
