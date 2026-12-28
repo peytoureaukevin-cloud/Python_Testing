@@ -20,6 +20,20 @@ app.secret_key = 'something_special'
 
 competitions = loadCompetitions()
 clubs = loadClubs()
+bookings = {}
+MAX_PLACES_PER_CLUB = 12
+
+
+def booking_limit(competition, club):
+    reserved = bookings.get((competition['name'], club['name']), 0)
+    return max(0, min(
+        MAX_PLACES_PER_CLUB - reserved,
+        int(competition['numberOfPlaces']),
+        int(club['points']),
+    ))
+
+
+app.jinja_env.globals['booking_limit'] = booking_limit
 
 @app.route('/')
 def index():
@@ -51,7 +65,11 @@ def book(competition,club):
         if not competition_is_upcoming(foundCompetition):
             flash('This competition has already taken place.')
             return render_template('welcome.html', club=foundClub, competitions=competitions)
-        return render_template('booking.html',club=foundClub,competition=foundCompetition)
+        maximum = booking_limit(foundCompetition, foundClub)
+        if maximum < 1:
+            flash('No places can be booked by this club for this competition.')
+            return render_template('welcome.html', club=foundClub, competitions=competitions)
+        return render_template('booking.html', club=foundClub, competition=foundCompetition, maximum=maximum)
     else:
         flash("Something went wrong-please try again")
         return redirect(url_for('index'))
@@ -82,6 +100,12 @@ def purchasePlaces():
         flash('Please enter a positive number of places.')
         return render_template('welcome.html', club=club, competitions=competitions)
 
+    key = (competition['name'], club['name'])
+    already_booked = bookings.get(key, 0)
+    if already_booked + places_required > MAX_PLACES_PER_CLUB:
+        flash('A club may book at most 12 places per competition.')
+        return render_template('welcome.html', club=club, competitions=competitions)
+
     available = int(competition['numberOfPlaces'])
     if places_required > available:
         flash('There are not enough places available.')
@@ -93,6 +117,7 @@ def purchasePlaces():
 
     competition['numberOfPlaces'] = available - places_required
     club['points'] = int(club['points']) - places_required
+    bookings[key] = already_booked + places_required
     flash(f'Booking complete: {places_required} place(s) reserved.')
     return render_template('welcome.html', club=club, competitions=competitions)
 
