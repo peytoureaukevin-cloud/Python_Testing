@@ -5,6 +5,7 @@
     <title>GUDLFT Registration</title>
 </head>
 <body>
+    <p><a href="{{ url_for('points') }}">Club points</a></p>
     <h1>Welcome to the GUDLFT Registration Portal!</h1>
     {% for message in get_flashed_messages() %}
         <p role="alert">{{ message }}</p>
