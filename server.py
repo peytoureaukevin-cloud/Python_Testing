@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from threading import Lock
 from flask import Flask,render_template,request,redirect,flash,url_for
 
 
@@ -21,6 +22,7 @@ app.secret_key = 'something_special'
 competitions = loadCompetitions()
 clubs = loadClubs()
 bookings = {}
+booking_lock = Lock()
 MAX_PLACES_PER_CLUB = 12
 
 
@@ -100,24 +102,25 @@ def purchasePlaces():
         flash('Please enter a positive number of places.')
         return render_template('welcome.html', club=club, competitions=competitions)
 
-    key = (competition['name'], club['name'])
-    already_booked = bookings.get(key, 0)
-    if already_booked + places_required > MAX_PLACES_PER_CLUB:
-        flash('A club may book at most 12 places per competition.')
-        return render_template('welcome.html', club=club, competitions=competitions)
+    with booking_lock:
+        key = (competition['name'], club['name'])
+        already_booked = bookings.get(key, 0)
+        if already_booked + places_required > MAX_PLACES_PER_CLUB:
+            flash('A club may book at most 12 places per competition.')
+            return render_template('welcome.html', club=club, competitions=competitions)
 
-    available = int(competition['numberOfPlaces'])
-    if places_required > available:
-        flash('There are not enough places available.')
-        return render_template('welcome.html', club=club, competitions=competitions)
+        available = int(competition['numberOfPlaces'])
+        if places_required > available:
+            flash('There are not enough places available.')
+            return render_template('welcome.html', club=club, competitions=competitions)
 
-    if places_required > int(club['points']):
-        flash('Your club does not have enough points.')
-        return render_template('welcome.html', club=club, competitions=competitions)
+        if places_required > int(club['points']):
+            flash('Your club does not have enough points.')
+            return render_template('welcome.html', club=club, competitions=competitions)
 
-    competition['numberOfPlaces'] = available - places_required
-    club['points'] = int(club['points']) - places_required
-    bookings[key] = already_booked + places_required
+        competition['numberOfPlaces'] = available - places_required
+        club['points'] = int(club['points']) - places_required
+        bookings[key] = already_booked + places_required
     flash(f'Booking complete: {places_required} place(s) reserved.')
     return render_template('welcome.html', club=club, competitions=competitions)
 
