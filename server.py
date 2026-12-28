@@ -37,22 +37,38 @@ def showSummary():
 
 @app.route('/book/<competition>/<club>')
 def book(competition,club):
-    foundClub = [c for c in clubs if c['name'] == club][0]
-    foundCompetition = [c for c in competitions if c['name'] == competition][0]
+    foundClub = find_by_name(clubs, club)
+    foundCompetition = find_by_name(competitions, competition)
     if foundClub and foundCompetition:
         return render_template('booking.html',club=foundClub,competition=foundCompetition)
     else:
         flash("Something went wrong-please try again")
+        return redirect(url_for('index'))
+
+
+def find_by_name(records, name):
+    return next((record for record in records if record['name'] == name), None)
+
+
+@app.route('/purchasePlaces', methods=['POST'])
+def purchasePlaces():
+    competition = find_by_name(competitions, request.form.get('competition'))
+    club = find_by_name(clubs, request.form.get('club'))
+    if competition is None or club is None:
+        flash('Please select a valid club and competition.')
+        return redirect(url_for('index'))
+
+    try:
+        places_required = int(request.form.get('places', ''))
+    except ValueError:
+        places_required = 0
+
+    if places_required < 1:
+        flash('Please enter a positive number of places.')
         return render_template('welcome.html', club=club, competitions=competitions)
 
-
-@app.route('/purchasePlaces',methods=['POST'])
-def purchasePlaces():
-    competition = [c for c in competitions if c['name'] == request.form['competition']][0]
-    club = [c for c in clubs if c['name'] == request.form['club']][0]
-    placesRequired = int(request.form['places'])
-    competition['numberOfPlaces'] = int(competition['numberOfPlaces'])-placesRequired
-    flash('Great-booking complete!')
+    competition['numberOfPlaces'] = int(competition['numberOfPlaces']) - places_required
+    flash(f'Booking complete: {places_required} place(s) reserved.')
     return render_template('welcome.html', club=club, competitions=competitions)
 
 
