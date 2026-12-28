@@ -87,6 +87,10 @@ def purchasePlaces():
         flash('There are not enough places available.')
         return render_template('welcome.html', club=club, competitions=competitions)
 
+    if places_required > int(club['points']):
+        flash('Your club does not have enough points.')
+        return render_template('welcome.html', club=club, competitions=competitions)
+
     competition['numberOfPlaces'] = available - places_required
     flash(f'Booking complete: {places_required} place(s) reserved.')
     return render_template('welcome.html', club=club, competitions=competitions)
